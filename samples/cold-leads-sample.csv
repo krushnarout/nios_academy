@@ -1,0 +1,11 @@
+sl no,name,phone,district,address,father name,gendr,age,droupout_never_enrolled,approx_periood_dropout_month,last_class_attended_number_only,school_name,class,passout_year
+1,Ritika Sahoo,9000000001,Balasore,"At/Po Remuna, Balasore",Pradeep Sahoo,Female,17,Dropout,Mar 2024,9,Remuna High School,9,2023
+2,Sourav Das,9000000002,Bhadrak,"Chandbali, Bhadrak",Manas Das,Male,19,Dropout,Jun 2022,10,Chandbali High School,10,2021
+3,Pooja Behera,9000000003,Mayurbhanj,"Baripada Town, Mayurbhanj",Suresh Behera,Female,18,Dropout,Jan 2023,8,Baripada Girls High School,8,2022
+4,Abhishek Nayak,9000000004,Balasore,"Jaleswar, Balasore",Ranjan Nayak,Male,20,Dropout,Apr 2021,11,Jaleswar Higher Secondary School,11,2020
+5,Sasmita Rout,9000000005,Kendrapara,"Pattamundai, Kendrapara",Bijay Rout,Female,17,Never enrolled,,0,Pattamundai High School,10,2024
+6,Debasish Mohanty,9000000006,Balasore,"Soro, Balasore",Akshaya Mohanty,Male,18,Dropout,Aug 2023,10,Soro Govt. High School,10,2023
+7,Lipika Panda,9000000007,Bhadrak,"Basudevpur, Bhadrak",Gopal Panda,Female,16,Dropout,Dec 2024,9,Basudevpur Girls High School,9,2024
+8,Rakesh Jena,9000000008,Mayurbhanj,"Rairangpur, Mayurbhanj",Sanatan Jena,Male,21,Dropout,May 2020,11,Rairangpur College,11,2019
+9,Smruti Rekha Das,9000000009,Balasore,"Nilagiri, Balasore",Prafulla Das,Female,19,Never enrolled,,0,Nilagiri High School,10,2022
+10,Bikash Swain,9000000010,Jajpur,"Binjharpur, Jajpur",Hrudananda Swain,Male,17,Dropout,Feb 2025,9,Binjharpur High School,9,2024
