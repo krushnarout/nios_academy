@@ -30,7 +30,14 @@ import { Label } from "@/components/ui/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Textarea } from "@/components/ui/textarea"
 import { dateToISO, formatDate, isoToDate, todayISO } from "@/lib/format"
-import { fieldErrors, studentInputSchema, type Student, type StudentFieldErrors, type StudentInput } from "@/lib/student"
+import {
+  fieldErrors,
+  roundMoney,
+  studentInputSchema,
+  type Student,
+  type StudentFieldErrors,
+  type StudentInput,
+} from "@/lib/student"
 import { cn } from "@/lib/utils"
 
 export function StudentFormDialog({
@@ -73,7 +80,18 @@ export function StudentFormDialog({
   )
 }
 
-export type StudentFormValues = { name: string; phone: string; course: string; due: string; date: string; remarks: string }
+export type StudentFormValues = {
+  name: string
+  phone: string
+  course: string
+  total: string
+  paid: string
+  due: string
+  date: string
+  remarks: string
+}
+
+type FeeKey = "total" | "paid" | "due"
 
 const REMARKS_MAX = 500
 
@@ -103,11 +121,15 @@ export function StudentForm({
     name: student?.name ?? "",
     phone: student?.phone ?? "",
     course: student?.course ?? "",
+    total: student?.total ? String(student.total) : "",
+    paid: student && (student.total || student.paid) ? String(student.paid) : "",
     due: student ? String(student.due) : "",
     date: student?.date ?? todayISO(),
     remarks: student?.remarks ?? "",
   }))
   const [errors, setErrors] = useState<StudentFieldErrors>({})
+  // Which amount is worked out from the other two. Students saved with only a due keep it when a total is added.
+  const [derived, setDerived] = useState<"paid" | "due">(student && !student.total && student.due > 0 ? "paid" : "due")
   const [dateOpen, setDateOpen] = useState(false)
   const page = layout === "page"
   const field = page ? "h-10" : undefined
@@ -119,6 +141,22 @@ export function StudentForm({
   const set = (key: keyof StudentFormValues, value: string) => {
     setValues((v) => ({ ...v, [key]: value }))
     if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }))
+  }
+
+  /** Keeps total = paid + due: changing one amount fills in the one the user didn't type. */
+  const setFee = (key: FeeKey, value: string) => {
+    const target = key === "total" ? derived : key === "paid" ? "due" : "paid"
+    setDerived(target)
+    setValues((v) => {
+      const next = { ...v, [key]: value }
+      const total = Number(next.total)
+      if (total > 0) {
+        const other = Number(target === "due" ? next.paid : next.due)
+        if (Number.isFinite(other)) next[target] = String(Math.max(0, roundMoney(total - other)))
+      } else if (key === "total") next[target] = ""
+      return next
+    })
+    setErrors((e) => ({ ...e, total: undefined, paid: undefined, due: undefined }))
   }
 
   // Most-used courses first, as one-click shortcuts
@@ -138,7 +176,7 @@ export function StudentForm({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    const parsed = studentInputSchema.safeParse({ ...values, due: values.due === "" ? 0 : values.due })
+    const parsed = studentInputSchema.safeParse({ ...values, total: values.total || 0, paid: values.paid || 0, due: values.due || 0 })
     if (!parsed.success) {
       const errs = fieldErrors(parsed.error)
       setErrors(errs)
@@ -233,22 +271,30 @@ export function StudentForm({
     </Field>
   )
 
-  const dueField = (
-    <Field id={`${uid}-due`} label="Due amount" error={errors.due} hint={page ? "Leave empty if fees are fully paid" : undefined}>
+  const amountField = (key: FeeKey, label: string, hint?: string) => (
+    <Field id={`${uid}-${key}`} label={label} error={errors[key]} hint={page ? hint : undefined}>
       <div className="relative">
         <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-muted-foreground">₹</span>
         <Input
-          id={`${uid}-due`}
-          value={values.due}
-          onChange={(e) => set("due", e.target.value.replace(/[^\d.]/g, ""))}
+          id={`${uid}-${key}`}
+          value={values[key]}
+          onChange={(e) => setFee(key, e.target.value.replace(/[^\d.]/g, ""))}
           placeholder="0"
           inputMode="decimal"
           autoComplete="off"
           className={cn("pl-6 tabular-nums", field)}
-          aria-invalid={!!errors.due}
+          aria-invalid={!!errors[key]}
         />
       </div>
     </Field>
+  )
+
+  const feeFields = (
+    <div className="grid gap-4 sm:grid-cols-3">
+      {amountField("total", "Total amount")}
+      {amountField("paid", "Paid amount")}
+      {amountField("due", "Due amount", "Auto-filled, but you can change it")}
+    </div>
   )
 
   const dateField = (
@@ -317,10 +363,8 @@ export function StudentForm({
         {nameField}
         {phoneField}
         {courseField}
-        <div className="grid gap-4 sm:grid-cols-2">
-          {dueField}
-          {dateField}
-        </div>
+        {feeFields}
+        {dateField}
         {remarksField}
         {duplicateWarning}
         <DialogFooter className="mt-2">
@@ -344,10 +388,8 @@ export function StudentForm({
 
       <FormSection icon={BookOpenIcon} title="Course & fees" description="What they're enrolling in and what's still pending">
         {courseField}
-        <div className="grid gap-4 sm:grid-cols-2">
-          {dueField}
-          {dateField}
-        </div>
+        {feeFields}
+        <div className="grid gap-4 sm:grid-cols-2">{dateField}</div>
       </FormSection>
 
       <FormSection icon={NotebookPenIcon} title="Remarks" description="Notes for staff">

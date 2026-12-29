@@ -15,8 +15,8 @@ const FILE = path.join(process.cwd(), ".data", "students.json")
 async function read(): Promise<Student[]> {
   try {
     const list = JSON.parse(await fs.readFile(FILE, "utf8")) as Student[]
-    // Students saved before "remarks" existed
-    return list.map((s) => ({ ...s, remarks: s.remarks ?? "" }))
+    // Students saved before "remarks", "total" and "paid" existed
+    return list.map((s) => ({ ...s, remarks: s.remarks ?? "", total: s.total ?? 0, paid: s.paid ?? 0 }))
   } catch {
     return []
   }
@@ -45,7 +45,7 @@ export function createLocalStore(): StudentStore {
       const all = await read()
       const i = all.findIndex((s) => s.id === id)
       if (i === -1) throw new Error("Student not found")
-      all[i] = { ...all[i], ...patch, id, updatedAt: new Date().toISOString() }
+      all[i] = { ...all[i], ...(typeof patch === "function" ? patch(all[i]) : patch), id, updatedAt: new Date().toISOString() }
       await write(all)
       return all[i]
     },

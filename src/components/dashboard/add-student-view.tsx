@@ -8,10 +8,12 @@ import {
   CalendarIcon,
   ClipboardListIcon,
   GraduationCapIcon,
+  IndianRupeeIcon,
   NotebookPenIcon,
   PhoneIcon,
   UserPlusIcon,
   UsersIcon,
+  WalletIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -105,6 +107,8 @@ export function AddStudentView({ students }: StudentsData) {
 function PreviewCard({ draft }: { draft: StudentFormValues | null }) {
   const name = draft?.name.trim() ?? ""
   const digits = draft?.phone.replace(/\D/g, "").slice(-10) ?? ""
+  const total = Number(draft?.total || 0)
+  const paid = Number(draft?.paid || 0)
   const due = Number(draft?.due || 0)
   const course = draft?.course.trim() ?? ""
 
@@ -140,6 +144,16 @@ function PreviewCard({ draft }: { draft: StudentFormValues | null }) {
           <Row icon={CalendarIcon} label="Joined">
             {draft?.date ? formatDate(draft.date) : formatDate(todayISO())}
           </Row>
+          {total > 0 && (
+            <>
+              <Row icon={IndianRupeeIcon} label="Total">
+                <span className="tabular-nums">{formatINR(total)}</span>
+              </Row>
+              <Row icon={WalletIcon} label="Paid">
+                <span className="tabular-nums">{formatINR(paid)}</span>
+              </Row>
+            </>
+          )}
           <Row icon={ClipboardListIcon} label="Fees">
             {due > 0 ? (
               <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive tabular-nums">

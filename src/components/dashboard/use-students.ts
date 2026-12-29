@@ -4,7 +4,7 @@ import { useOptimistic, useTransition } from "react"
 import { toast } from "sonner"
 
 import { deleteStudent, deleteStudents, markStudentPaid, updateStudent, type ActionResult } from "@/app/actions"
-import { formatINR, type Student, type StudentInput } from "@/lib/student"
+import { formatINR, settledFees, type Student, type StudentInput } from "@/lib/student"
 
 export type DashboardStudent = Student & { pending?: boolean }
 
@@ -51,7 +51,7 @@ export function useStudents(students: Student[]) {
       mutate({ type: "update", id, patch: input }, () => updateStudent(id, input), `Updated ${input.name}`),
     markPaid: (s: Student) =>
       mutate(
-        { type: "update", id: s.id, patch: { due: 0 } },
+        { type: "update", id: s.id, patch: settledFees(s) },
         () => markStudentPaid(s.id),
         `${formatINR(s.due)} from ${s.name} marked as paid`
       ),

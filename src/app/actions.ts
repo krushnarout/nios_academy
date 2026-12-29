@@ -5,7 +5,7 @@ import { z } from "zod"
 
 import { requireLogin } from "@/lib/auth/session"
 import { getStore } from "@/lib/store"
-import { fieldErrors, studentInputSchema, type StudentFieldErrors } from "@/lib/student"
+import { fieldErrors, settledFees, studentInputSchema, type StudentFieldErrors } from "@/lib/student"
 
 export type ActionResult = { ok: true } | { ok: false; error: string; fieldErrors?: StudentFieldErrors }
 
@@ -33,7 +33,7 @@ export async function markStudentPaid(id: unknown): Promise<ActionResult> {
   await requireLogin()
   const parsedId = idSchema.safeParse(id)
   if (!parsedId.success) return { ok: false, error: "Invalid student" }
-  return run(() => getStore().update(parsedId.data, { due: 0 }))
+  return run(() => getStore().update(parsedId.data, settledFees))
 }
 
 export async function deleteStudent(id: unknown): Promise<ActionResult> {

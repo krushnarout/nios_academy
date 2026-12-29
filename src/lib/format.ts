@@ -33,8 +33,8 @@ export const initials = (name: string) =>
 export function downloadCSV(students: Student[], filename: string) {
   const cell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`
   const rows = [
-    ["Name", "Phone", "Course", "Due (INR)", "Admission Date", "Remarks"],
-    ...students.map((s) => [s.name, s.phone, s.course, s.due, s.date, s.remarks]),
+    ["Name", "Phone", "Course", "Total (INR)", "Paid (INR)", "Due (INR)", "Admission Date", "Remarks"],
+    ...students.map((s) => [s.name, s.phone, s.course, s.total || "", s.total || s.paid ? s.paid : "", s.due, s.date, s.remarks]),
   ]
   // BOM so Excel opens Unicode text correctly
   const blob = new Blob(["﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n")], { type: "text/csv" })

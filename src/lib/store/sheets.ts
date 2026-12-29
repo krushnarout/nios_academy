@@ -3,18 +3,19 @@ import "server-only"
 import { sheets as sheetsApi, type sheets_v4 } from "@googleapis/sheets"
 import { JWT } from "google-auth-library"
 
-import type { Student, StudentInput } from "@/lib/student"
+import { roundMoney, type Student, type StudentInput } from "@/lib/student"
 import type { StudentStore } from "./types"
 
 /**
  * Google Sheets storage.
  *
  * Layout of the "Students" tab (row 1 is the header, created automatically):
- *   A: ID | B: Name | C: Phone | D: Course | E: Due | F: Admission Date | G: Created At | H: Updated At | I: Remarks
- * (Remarks was added later as the last column, so sheets made before it keep working.)
+ *   A: ID | B: Name | C: Phone | D: Course | E: Due | F: Admission Date | G: Created At | H: Updated At | I: Remarks |
+ *   J: Total | K: Paid
+ * (Remarks, Total and Paid were added later as the last columns, so sheets made before it keep working.)
  */
-const HEADER = ["ID", "Name", "Phone", "Course", "Due", "Admission Date", "Created At", "Updated At", "Remarks"]
-const LAST_COL = String.fromCharCode(64 + HEADER.length) // "I"
+const HEADER = ["ID", "Name", "Phone", "Course", "Due", "Admission Date", "Created At", "Updated At", "Remarks", "Total", "Paid"]
+const LAST_COL = String.fromCharCode(64 + HEADER.length) // "K"
 
 type SheetsEnv = { sheetId: string; email: string; key: string; tab: string }
 
@@ -99,7 +100,20 @@ export function createSheetsStore(env: SheetsEnv): StudentStore {
     return { row: idx + 2, data: rows[idx] }
   }
 
-  const toRow = (s: Student) => [s.id, s.name, s.phone, s.course, s.due, s.date, s.createdAt, s.updatedAt, s.remarks ?? ""]
+  const toRow = (s: Student) => [
+    s.id,
+    s.name,
+    s.phone,
+    s.course,
+    s.due,
+    s.date,
+    s.createdAt,
+    s.updatedAt,
+    s.remarks ?? "",
+    // Left blank, not 0, when the total was never recorded
+    s.total > 0 ? s.total : "",
+    s.total > 0 || s.paid > 0 ? s.paid : "",
+  ]
 
   return {
     mode: "sheets",
@@ -149,7 +163,7 @@ export function createSheetsStore(env: SheetsEnv): StudentStore {
       await ensureSetup()
       const { row, data } = await findRow(id)
       const current = rowToStudent(id, data)
-      const next: Student = { ...current, ...patch, id, updatedAt: new Date().toISOString() }
+      const next: Student = { ...current, ...(typeof patch === "function" ? patch(current) : patch), id, updatedAt: new Date().toISOString() }
       await values.update({
         spreadsheetId: env.sheetId,
         range: `${tab}!A${row}:${LAST_COL}${row}`,
@@ -197,13 +211,22 @@ export function createSheetsStore(env: SheetsEnv): StudentStore {
 
 function rowToStudent(id: string, r: unknown[]): Student {
   const str = (v: unknown) => String(v ?? "").trim()
-  const due = Number(String(r[4] ?? "0").replace(/[^\d.-]/g, ""))
+  const num = (v: unknown) => {
+    const n = Number(String(v ?? "0").replace(/[^\d.-]/g, ""))
+    return Number.isFinite(n) ? n : 0
+  }
+  const total = num(r[9])
+  const paid = num(r[10])
+  // Rows typed into the sheet with a total but no due: work it out instead of showing "Paid"
+  const due = str(r[4]) === "" && total > 0 ? Math.max(0, roundMoney(total - paid)) : num(r[4])
   return {
     id,
     name: str(r[1]),
     phone: str(r[2]),
     course: str(r[3]),
-    due: Number.isFinite(due) ? due : 0,
+    total,
+    paid,
+    due,
     date: normalizeDate(str(r[5])),
     createdAt: str(r[6]),
     updatedAt: str(r[7]),

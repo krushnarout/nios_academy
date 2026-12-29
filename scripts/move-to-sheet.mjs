@@ -19,8 +19,8 @@ import { JWT } from "google-auth-library"
 // Installed with Next.js; reads .env.local exactly the way the dashboard does
 import nextEnv from "@next/env"
 
-const HEADER = ["ID", "Name", "Phone", "Course", "Due", "Admission Date", "Created At", "Updated At", "Remarks"]
-const LAST_COL = String.fromCharCode(64 + HEADER.length) // "I"
+const HEADER = ["ID", "Name", "Phone", "Course", "Due", "Admission Date", "Created At", "Updated At", "Remarks", "Total", "Paid"]
+const LAST_COL = String.fromCharCode(64 + HEADER.length) // "K"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
 const fail = (text) => {
@@ -122,6 +122,8 @@ try {
           s.createdAt ?? "",
           s.updatedAt ?? "",
           s.remarks ?? "",
+          s.total || "",
+          s.total || s.paid ? (s.paid ?? 0) : "",
         ]),
       },
     })

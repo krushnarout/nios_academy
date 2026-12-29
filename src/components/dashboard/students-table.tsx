@@ -342,6 +342,11 @@ export function StudentsTable({
                       <CheckIcon /> Paid
                     </Badge>
                   )}
+                  {s.total > 0 && (
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {formatINR(s.paid)} of {formatINR(s.total)} paid
+                    </p>
+                  )}
                 </TableCell>
                 <TableCell className="text-muted-foreground">{formatDate(s.date)}</TableCell>
                 <TableCell className="pr-4">
